@@ -186,7 +186,7 @@ public final class CastPlayerActivity extends Activity implements CastRouter.Sur
         root.addView(pauseSaver, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
 
-        if (mime != null && (mime.contains("mpegurl") || mime.contains("dash+xml"))) {
+        if (isUnsupportedAdaptiveMime(mime)) {
             fail(getString(R.string.cast_no_adaptive));
             return;
         }
@@ -208,16 +208,14 @@ public final class CastPlayerActivity extends Activity implements CastRouter.Sur
             return;
         }
 
-        DefaultLoadControl load = live
-                ? new DefaultLoadControl.Builder()
-                    .setBufferDurationsMs(500, 2_000, 250, 500)   // min, max, to start, after a rebuffer
-                    .setPrioritizeTimeOverSizeThresholds(true).build()
-                : new DefaultLoadControl();
+        boolean lanLive = isLanLiveStream(live, uri);
+        int readTimeout = readTimeoutMs(live, uri);
+        DefaultLoadControl load = buildLoadControl(live, uri);
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory().setUserAgent("OmarchyTV")
-                .setConnectTimeoutMs(10_000).setReadTimeoutMs(live ? 5_000 : 15_000).setAllowCrossProtocolRedirects(false);
+                .setConnectTimeoutMs(10_000).setReadTimeoutMs(readTimeout).setAllowCrossProtocolRedirects(false);
         // PC one-time URLs are plain http on the LAN; targetSdk 34 forbids cleartext in HttpURLConnection.
         androidx.media3.datasource.DataSource.Factory src = LanHttpDataSource.allowed(uri)
-                ? new LanHttpDataSource.Factory(live ? 5_000 : 15_000) : new DefaultDataSource.Factory(this, http);
+                ? new LanHttpDataSource.Factory(lanLive ? 5_000 : 15_000) : new DefaultDataSource.Factory(this, http);
         player = new ExoPlayer.Builder(this).setLoadControl(load)
                 .setMediaSourceFactory(new DefaultMediaSourceFactory(src)).build();
         player.setVideoSurfaceView(video);
@@ -283,6 +281,45 @@ public final class CastPlayerActivity extends Activity implements CastRouter.Sur
         player.prepare();
         CastRouter.attach(this);
         showOverlay(true);
+    }
+
+    /** HLS is bundled (media3-exoplayer-hls); only DASH remains unsupported. */
+    static boolean isUnsupportedAdaptiveMime(String mime) {
+        return mime != null && mime.contains("dash+xml");
+    }
+
+    /** True only for low-latency LAN screen mirroring (http:// literal private IP), not internet HTTPS live HLS. */
+    static boolean isLanLiveTarget(boolean live, String scheme, String host) {
+        return live && "http".equals(scheme) && LanHttpDataSource.lanHost(host);
+    }
+
+    private static boolean isLanLiveStream(boolean live, Uri uri) {
+        return uri != null && isLanLiveTarget(live, uri.getScheme(), uri.getHost());
+    }
+
+    static int readTimeoutMsFor(boolean live, String scheme, String host) {
+        return isLanLiveTarget(live, scheme, host) ? 5_000 : 15_000;
+    }
+
+    private static int readTimeoutMs(boolean live, Uri uri) {
+        return uri != null ? readTimeoutMsFor(live, uri.getScheme(), uri.getHost()) : 15_000;
+    }
+
+    /**
+     * Keep the 0.5–2 s buffer only for LAN screen mirroring; internet live HLS segments are typically 4–6 s,
+     * so capping maxBufferMs at 2 s causes constant rebuffering on residential broadband.
+     */
+    private static DefaultLoadControl buildLoadControl(boolean live, Uri uri) {
+        if (isLanLiveStream(live, uri)) {
+            return new DefaultLoadControl.Builder()
+                    .setBufferDurationsMs(500, 2_000, 250, 500)
+                    .setPrioritizeTimeOverSizeThresholds(true).build();
+        }
+        if (live) {
+            return new DefaultLoadControl.Builder()
+                    .setBufferDurationsMs(5_000, 20_000, 2_000, 4_000).build();
+        }
+        return new DefaultLoadControl();
     }
 
     private TextView subs;
