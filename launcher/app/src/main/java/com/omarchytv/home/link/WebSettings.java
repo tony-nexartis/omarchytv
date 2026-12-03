@@ -72,6 +72,7 @@ final class WebSettings {
         f.add(new Field("radio.key", "plugins", "enum", "Radio play / pause key", "off", 0, 0, "off", "red", "green", "yellow", "blue", "play_pause"));
         f.add(new Field("radio.allowHttp", "plugins", "bool", "Radio: allow http:// streams from the internet", false, 0, 0));
         f.add(new Field("plugins.spacexTv", "plugins", "bool", "SpaceX TV", false, 0, 0));
+        f.add(new Field("plugins.musicVideoChannel", "plugins", "bool", "Music Video Channel", false, 0, 0));
         f.add(new Field("plugins.grokbot", "plugins", "bool", "Grok Bot / Agent Desktop", true, 0, 0));
         f.add(new Field("plugins.omastorm", "plugins", "bool", "Omastorm (weather radar)", false, 0, 0));
         f.add(new Field(HA_URL, "homeassistant", "url", "Home Assistant URL", "", 0, 200));

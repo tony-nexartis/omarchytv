@@ -727,6 +727,20 @@ public final class CinemarchyActivity extends Activity implements OmarchyLink.Li
 
     private List<MediaEntry> iptvEntries(JSONObject root) {
         List<MediaEntry> out = new ArrayList<>();
+        if (LauncherConfig.get(this).pluginMusicVideoChannel) {
+            out.add(new MediaEntry(
+                    MusicVideoChannel.CHANNEL_NAME,
+                    "24/7 AI Music Videos · musicvideochannel.ai",
+                    "Live Channel",
+                    "[● LIVE]",
+                    "",
+                    null,
+                    "mvc_live",
+                    true,
+                    "● LIVE",
+                    "",
+                    0));
+        }
         List<com.omarchytv.home.iptv.IptvStore.Playlist> pls = com.omarchytv.home.iptv.IptvStore.playlists(root);
         String epgUrl = com.omarchytv.home.iptv.IptvStore.epgUrl(root);
         out.add(new MediaEntry(getString(R.string.cine_add_playlist),
@@ -938,6 +952,10 @@ public final class CinemarchyActivity extends Activity implements OmarchyLink.Li
                 Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
                 return;
             }
+        }
+        if ("mvc_live".equals(e.kind)) {
+            MusicVideoChannel.openLive(this, "Cinemarchy");
+            return;
         }
         if ("dhh_refresh".equals(e.kind)) { loadDhh(true); return; }
         if ("youtube".equals(e.kind)) { openYoutube(e.pkg, e.title); return; }
@@ -1176,6 +1194,20 @@ public final class CinemarchyActivity extends Activity implements OmarchyLink.Li
             addIfInstalled(out, new MediaEntry("RaiPlay", "Italian live TV & cinema on demand", "Broadcaster", "[RAI]", "https://www.raiplay.it", "it.rainet.androidtv", "service", false, "", "", 0));
             if (out.size() == before) out.add(new MediaEntry(getString(R.string.cine_none), "", "", "[ ]", "", null, "noop", false, "", "", 0));
         } else if (src == SRC_LIVETV) {
+            if (LauncherConfig.get(this).pluginMusicVideoChannel) {
+                out.add(new MediaEntry(
+                        MusicVideoChannel.CHANNEL_NAME,
+                        "24/7 AI Music Videos · musicvideochannel.ai",
+                        "Live Channel",
+                        "[● LIVE]",
+                        "",
+                        null,
+                        "mvc_live",
+                        true,
+                        "● LIVE",
+                        "",
+                        0));
+            }
             out.add(new MediaEntry("System Live TV (DVB-T2 / S2 / HDMI Tuner)", "Opens native Android TV hardware tuner", "Hardware Tuner", "[TUNER]", "", null, "livetv_sys", true, "● LIVE", "", 0));
         } else if (src == SRC_SNIPPETS) {
             JSONArray snips = cine != null ? cine.optJSONArray("snippets") : null;

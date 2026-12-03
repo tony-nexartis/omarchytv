@@ -1596,7 +1596,7 @@ def main(argv=None) -> int:
     s.add_argument("action", nargs="?", choices=["now", "play", "pause", "next", "previous", "stop"], default="now")
     s.set_defaults(fn=cmd_radio)
     s = sub.add_parser("open", help="open home | radiomarchy | cinemarchy | arcade | office on the TV")
-    s.add_argument("target", choices=["home", "radiomarchy", "cinemarchy", "arcade", "office"])
+    s.add_argument("target", choices=["home", "radiomarchy", "cinemarchy", "arcade", "office", "music-video-channel"])
     s.set_defaults(fn=cmd_open)
     s = sub.add_parser("mcp", help="the TV's MCP tools on stdio for AI agents (claude mcp add omarchytv -- omarchy-link mcp)")
     s.add_argument("--scope", choices=["read", "notify", "control"], default="control")

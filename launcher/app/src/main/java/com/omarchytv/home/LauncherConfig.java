@@ -497,6 +497,10 @@ final class LauncherConfig {
     final boolean randomWallpaper;
     /** v2.13 Plugins Engine: SpaceX TV (com.sighmon.spacex-tv) & Agent Desktop (io.github.tcballard.grokbot-desktop). */
     final boolean pluginSpacexTv;
+    /** Opt-in built-in channel: The AI Music Video Channel (ai.musicvideochannel), off unless turned on. */
+    final boolean pluginMusicVideoChannel;
+    /** Optional https:// origin override for dev testing of Music Video Channel (empty = production). */
+    final String pluginMusicVideoChannelOrigin;
     /** v2.22 #163 the web settings page on :47800/settings/ (link.webSettings). */
     final boolean webSettings;
     /** v2.22 #162 the Radio plugin (plugins.radio, off unless turned on) and its play / pause key (radio.key). */
@@ -862,6 +866,8 @@ final class LauncherConfig {
         randomWallpaper = j != null && j.optBoolean("random_wallpaper", j.optBoolean("randomWallpaper", true));
         JSONObject plObj = j != null ? j.optJSONObject("plugins") : null;
         pluginSpacexTv = plObj != null && plObj.has("spacexTv") && plObj.optBoolean("spacexTv");   // 2.20: off unless the user (or a saved setting) turned it on
+        pluginMusicVideoChannel = plObj != null && plObj.has("musicVideoChannel") && plObj.optBoolean("musicVideoChannel");
+        pluginMusicVideoChannelOrigin = plObj != null ? plObj.optString("musicVideoChannelOrigin", "").trim() : "";
         pluginGrokbot = plObj == null || plObj.optBoolean("grokbot", true);
         pluginRadio = plObj != null && plObj.optBoolean("radio", false);
         JSONObject radioObj = j != null ? j.optJSONObject("radio") : null;

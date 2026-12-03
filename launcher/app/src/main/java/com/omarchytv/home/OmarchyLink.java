@@ -1730,6 +1730,11 @@ public final class OmarchyLink implements LinkServer.Host {
             case "cinemarchy": c = CinemarchyActivity.class; break;
             case "arcade": c = ArcadeActivity.class; break;
             case "office": c = OfficeActivity.class; break;
+            case "music-video-channel": {
+                main.post(() -> MusicVideoChannel.openLiveFromApp(app, "Omarchy Link"));
+                log("open " + target);
+                return null;
+            }
             case "live":   // v2.22 AI LIVE, and the night's replay
             case "replay": {
                 boolean rp = "replay".equals(target);

@@ -25,9 +25,10 @@ Column {
       spacing: Style.space(4)
       Repeater {
         model: [["home", w.ic.home, "Home"], ["cinemarchy", w.ic.movie, "Cinemarchy"], ["radiomarchy", w.ic.radio, "Radiomarchy"],
-                ["arcade", w.ic.gamepad, "Arcade"], ["office", w.ic.office, "Office"]]
+                ["arcade", w.ic.gamepad, "Arcade"], ["office", w.ic.office, "Office"], ["music-video-channel", w.ic.music, "Music Video"]]
         Chip { required property var modelData; w: v.w; icon: modelData[1]; text: modelData[2]; clickable: w.connected; onClicked: w.run("open:" + modelData[0]) }
       }
+      Chip { w: v.w; icon: w.ic.tv; text: "Watch on PC"; clickable: true; onClicked: { if (w.bar) w.bar.run("omarchytv") } }
     }
   }
 

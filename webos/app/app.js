@@ -430,6 +430,8 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     randomScope: "intros",   // v2.15 (#71): "all" = every bundled theme
     randomWallpaper: false, // 2.20: default wallpaper is Radiomarchy fractals; do not rotate it away
     pluginSpacexTv: false,   // 2.20: off until turned on in Settings
+    pluginMusicVideoChannel: false,   // opt-in built-in channel, off until turned on in Settings
+    musicVideoChannelOrigin: "",      // optional https:// dev override (empty = production)
     embedPlayer: true,     // Cinemarchy: YouTube plays inside (official embed) by default; an explicit false stays off
     pluginGrokbot: true,   // the Grok Bot companion: on by default, the default assistant
     officeEnabled: false, officeProvider: "",  // v2.20 GrokBot Office (office.js): optional, off by default
@@ -1396,7 +1398,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       window.OmarchyRemote && OmarchyRemote.supported() ? { label: "Remotes", val: "›", act: function () { OmarchyRemote.settings(); } } : null,
       { label: "🎬 Cinemarchy (Media, Streaming, Live TV & Snippets)", val: "C ›", act: function () { openCinemarchyModal(0); } },
       { label: "🕹 OmarchyTV Arcade", val: "›", act: openArcade },
-      { label: "🧩 " + tr("sys_plugins"), val: ((cfg.pluginSpacexTv ? 1 : 0) + (cfg.pluginGrokbot ? 1 : 0)) + " enabled ›", act: openPluginsModal },
+      { label: "🧩 " + tr("sys_plugins"), val: ((cfg.pluginSpacexTv ? 1 : 0) + (cfg.pluginMusicVideoChannel ? 1 : 0) + (cfg.pluginGrokbot ? 1 : 0)) + " enabled ›", act: openPluginsModal },
       { label: tr("sys_webos"), val: "›", act: function () { launchApp({ name: "LG Settings", appId: "com.palm.app.settings" }); } },
       { label: tr("sys_themes"), val: cfg.theme, act: openThemesModal },
       { label: tr("sys_trans"), val: transPct, act: function () {
@@ -2882,6 +2884,11 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
         }
       },
       onPlay: function (on) { cinePlaying = !!on; },
+      mvc: {
+        enabled: function () { return !!cfg.pluginMusicVideoChannel; },
+        fetchSession: fetchMvcSession,
+        openFallback: function (u) { closeCinemarchy(); openUrlOnTv(u); }
+      },
       onExit: function () { cineUi = null; cinePlaying = false; renderAll(); }
     });
   }
@@ -3742,6 +3749,11 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       pill.style.display = cfg.pluginSpacexTv ? "inline-flex" : "none";
       pill.textContent = "🚀 SpaceX TV · launches";
     }
+    var mvcPill = document.getElementById("mvc-pill");
+    if (mvcPill) {
+      mvcPill.style.display = cfg.pluginMusicVideoChannel ? "inline-flex" : "none";
+      mvcPill.textContent = "♫ Music Video";
+    }
     layoutRadioBar();
     var gb = document.getElementById("grokbot-companion");
     if (gb) {
@@ -3769,6 +3781,12 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
         cfg.pluginSpacexTv = !cfg.pluginSpacexTv; saveCfg(); renderPluginsUI(); openPluginsModal();
       } },
       { label: "🚀 Open SpaceX TV Launches & Live Streams", right: "4 streams ›", act: openSpacexModal },
+      { label: "♫ Music Video Channel (ai.musicvideochannel)", right: cfg.pluginMusicVideoChannel ? "on" : "off", act: function () {
+        cfg.pluginMusicVideoChannel = !cfg.pluginMusicVideoChannel; saveCfg(); renderPluginsUI(); openPluginsModal();
+      } },
+      { label: "♫ Watch The AI Music Video Channel live", right: "LIVE ›", act: function () {
+        closeModal(); openMusicVideoChannel();
+      } },
       { label: "🤖 Omarchy Agent Desktop (@tcballard · MIT)", right: cfg.pluginGrokbot ? "on" : "off", act: function () {
         cfg.pluginGrokbot = !cfg.pluginGrokbot; saveCfg(); renderPluginsUI(); openPluginsModal();
       } },
@@ -3786,10 +3804,11 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     var out = [];
     if (cfg.pluginGrokbot && document.getElementById("grokbot-companion")) out.push({ id: "grokbot-companion", open: function () { openCompanionChat(false); } });
     if (cfg.pluginSpacexTv && document.getElementById("spacex-pill")) out.push({ id: "spacex-pill", open: openSpacexModal });
+    if (cfg.pluginMusicVideoChannel && document.getElementById("mvc-pill")) out.push({ id: "mvc-pill", open: openMusicVideoChannel });
     return out;
   }
   function renderExtrasFocus() {
-    ["spacex-pill", "grokbot-companion"].forEach(function (id) { var el = document.getElementById(id); if (el) el.classList.remove("extra-focused", "focused"); });
+    ["spacex-pill", "mvc-pill", "grokbot-companion"].forEach(function (id) { var el = document.getElementById(id); if (el) el.classList.remove("extra-focused", "focused"); });
     if (state.ws !== 0 || state.zone !== "extras") return;
     var ex = pluginExtras(), it = ex[Math.min(state.extraIdx || 0, ex.length - 1)];
     var el = it && document.getElementById(it.id);
@@ -3812,6 +3831,49 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       cfg.pluginSpacexTv = !cfg.pluginSpacexTv; saveCfg(); renderPluginsUI(); openSpacexModal();
     } });
     openModal("SpaceX TV · com.sighmon.spacex-tv", "Based on sighmon's Omarchy SpaceX TV plugin (github.com/sighmon/omarchy-spacex-tv · MIT)", items);
+  }
+
+  function mvcOrigin() {
+    var o = String(cfg.musicVideoChannelOrigin || "").replace(/^\s+|\s+$/g, "").replace(/\/+$/, "");
+    if (/^https:\/\/[^\s]+$/i.test(o) || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(o)) return o;
+    return "https://www.musicvideochannel.ai";
+  }
+  function mvcTvId() {
+    var k = "omarchytv.mvc.tvid", v = "";
+    try { v = window.localStorage.getItem(k) || ""; } catch (e) {}
+    if (!/^[0-9a-f]{32}$/i.test(v)) {
+      v = "";
+      for (var i = 0; i < 32; i++) v += Math.floor(Math.random() * 16).toString(16);
+      try { window.localStorage.setItem(k, v); } catch (e2) {}
+    }
+    return v;
+  }
+  function fetchMvcSession(done) {
+    var url = mvcOrigin() + "/api/omarchy/v1/session";
+    var platform = typeof window !== "undefined" && window.tizen ? "tizen" : "webos";
+    var body = JSON.stringify({ tvId: mvcTvId(), platform: platform, appVersion: typeof APP_VERSION === "string" ? APP_VERSION : "2.23.2" });
+    var xhr = new XMLHttpRequest();
+    xhr.open("POST", url, true);
+    xhr.timeout = 8000;
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.setRequestHeader("Accept", "application/json");
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) return;
+      if (xhr.status < 200 || xhr.status >= 300) { done(new Error("HTTP " + xhr.status)); return; }
+      try {
+        var j = JSON.parse(xhr.responseText || "{}");
+        if (j.mode === "webapp" && /^https:\/\//i.test(j.webFallbackUrl || "")) { done(null, j); return; }
+        if (!/^https:\/\//i.test(j.streamUrl || "") && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//i.test(j.streamUrl || "")) { done(new Error("invalid stream url")); return; }
+        done(null, j);
+      } catch (e) { done(new Error("invalid session")); }
+    };
+    xhr.ontimeout = function () { done(new Error("timeout")); };
+    xhr.onerror = function () { done(new Error("network")); };
+    try { xhr.send(body); } catch (e) { done(e); }
+  }
+  function openMusicVideoChannel() {
+    openCinemarchy();
+    if (cineUi && cineUi.playMvc) cineUi.playMvc();
   }
 
   // Grok Bot companion chat, webOS/Tizen. The chosen agent answers:
@@ -4760,6 +4822,8 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
 
   var spEl = document.getElementById("spacex-pill");
   if (spEl) spEl.onclick = openSpacexModal;
+  var mvcEl = document.getElementById("mvc-pill");
+  if (mvcEl) mvcEl.onclick = openMusicVideoChannel;
   var gbEl = document.getElementById("grokbot-companion");
   if (gbEl) gbEl.onclick = function () { openCompanionChat(false); };
   document.getElementById("wx-box").onclick = openWeatherModal;

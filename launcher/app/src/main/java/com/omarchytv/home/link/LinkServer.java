@@ -2814,6 +2814,7 @@ public final class LinkServer {
                 .put("plugins", cleanArr)
                 .put("at", now());
         if (body.has("radio")) clean.put("radio", body.optBoolean("radio"));   // v2.22 #162
+        if (body.has("musicVideoChannel")) clean.put("musicVideoChannel", body.optBoolean("musicVideoChannel"));
         host.editConfig(j -> {
             JSONObject old = j.optJSONObject("plugins");
             // v2.22: keep the switches this call does not carry (radio, retroCrt, omastorm, …)

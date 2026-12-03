@@ -204,8 +204,14 @@
         apps.forEach(function (a) { out.push({ title: a.name, sub: a.sub || "", badge: "[APP]", kind: "app", info: a.id, act: a.launch }); });
         if (!apps.length) out.push({ title: t("cine_none"), sub: "", badge: "[ ]", kind: "noop" });
       } else if (id === "live") {
+        if (api.mvc && api.mvc.enabled && api.mvc.enabled()) {
+          out.push({ title: "The AI Music Video Channel", sub: "24/7 AI Music Videos · musicvideochannel.ai", badge: "[" + t("cine_live") + "]", kind: "action", act: playMvc });
+        }
         api.inputs().forEach(function (p) { out.push({ title: p.name, sub: p.sub || "", badge: "[TV]", kind: "input", act: p.launch }); });
       } else if (id === "iptv") {
+        if (api.mvc && api.mvc.enabled && api.mvc.enabled()) {
+          out.push({ title: "The AI Music Video Channel", sub: "24/7 AI Music Videos · musicvideochannel.ai", badge: "[" + t("cine_live") + "]", kind: "action", act: playMvc });
+        }
         out.push({ title: t("cine_add_playlist"), sub: t("cine_playlist_hint"), badge: "[+M3U]", kind: "action", act: function () { prompt(t("cine_add_playlist"), "https://…/playlist.m3u8", addPlaylist); } });
         c.iptv.forEach(function (p, i) {
           out.push({ title: "▤ " + p.name, sub: host(p.url) + " · " + t("cine_remove_hint"), badge: "[M3U]", kind: "playlist", url: p.url, playlistIdx: i, act: function () { S.group = "ALL"; loadIptv(true); } });
@@ -359,10 +365,27 @@
       }
       img.style.display = "none"; img.removeAttribute("src"); v.style.display = "block";
       if (it.subUrl) { var tr = doc.createElement("track"); tr.kind = "subtitles"; tr.src = it.subUrl; tr.default = true; tr.srclang = "xx"; tr.label = "CC"; v.appendChild(tr); v.crossOrigin = "anonymous"; }
+      else if (it.mvcBootstrap) { v.crossOrigin = "anonymous"; }
+      else { v.removeAttribute("crossorigin"); }
       v.src = it.url;
       var r = !it.live ? resume.get(it.url) : null;
       v.onloadedmetadata = function () { if (r && r.pos && v.duration && r.pos < v.duration - 5) { try { v.currentTime = r.pos; } catch (e) {} } };
-      v.onerror = function () { osd(t("cine_no_play")); };
+      v.onerror = function () {
+        if (it.mvcBootstrap && !it._mvcRetried && api.mvc && api.mvc.fetchSession) {
+          it._mvcRetried = true;
+          api.mvc.fetchSession(function (err, res) {
+            if (!err && res && res.streamUrl && S.player && S.player.it === it) {
+              it.url = res.streamUrl;
+              v.src = res.streamUrl;
+              try { var pr2 = v.play(); if (pr2 && pr2.catch) pr2.catch(function () {}); } catch (e2) {}
+              return;
+            }
+            osd(t("cine_no_play"));
+          });
+          return;
+        }
+        osd(t("cine_no_play"));
+      };
       v.onended = function () { save(); next(1, true); };
       try { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
       api.onPlay(true);
@@ -529,6 +552,20 @@
       else if (k === "blue") roulette();
       return true;
     }
+    function playMvc() {
+      if (!api.mvc || !api.mvc.fetchSession) return;
+      toast(t("cine_loading"));
+      api.mvc.fetchSession(function (err, res) {
+        if (err || !res) { toast("Music Video Channel: " + ((err && err.message) || "unavailable")); return; }
+        if (res.mode === "webapp" && res.webFallbackUrl && api.mvc.openFallback) { api.mvc.openFallback(res.webFallbackUrl); return; }
+        var title = (res.channel && res.channel.name) || "The AI Music Video Channel";
+        var list = [{ title: title, url: res.streamUrl, live: true, kind: "stream", chan: true, mvcBootstrap: true }];
+        (S.iptv || []).forEach(function (ch) {
+          list.push({ title: ch.name, sub: ch.group || t("cine_live"), url: ch.url, live: true, kind: "stream", chan: true });
+        });
+        play(list, 0);
+      });
+    }
     function close() { destroy(); if (api.onExit) api.onExit(); }
     function destroy() {
       stop(true);
@@ -536,7 +573,7 @@
       if (w.parentNode) w.parentNode.removeChild(w);
       api.onPlay(false);
     }
-    return { key: key, destroy: destroy, refresh: refresh, _state: function () { return S; } };
+    return { key: key, destroy: destroy, refresh: refresh, playMvc: playMvc, _state: function () { return S; } };
   }
 
   /** A key event to a Cinemarchy key name (webOS / Tizen remotes and a keyboard). */

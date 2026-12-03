@@ -640,6 +640,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
             case "spacex-tv":
                 showSpacexMenu();
                 break;
+            case "music-video-channel":
+                MusicVideoChannel.openLive(this, "OmarchyTV");
+                break;
             case "grokbot-companion":
                 showGrokbotCompanionDialog();
                 break;
@@ -1977,6 +1980,22 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
             handler.post(this::showSpacexMenu);
             return false;
         });
+        String lMvc = "Music Video Channel (ai.musicvideochannel)";
+        p.add(lMvc, cfg.pluginMusicVideoChannel ? on : off, r -> {
+            boolean n = !cfg.pluginMusicVideoChannel;
+            applyLive("plugins", lMvc, j -> {
+                org.json.JSONObject pl = j.optJSONObject("plugins");
+                if (pl == null) j.put("plugins", pl = new org.json.JSONObject());
+                pl.put("musicVideoChannel", n);
+            });
+            return true;
+        });
+        if (cfg.pluginMusicVideoChannel) {
+            p.add("Watch The AI Music Video Channel live", "♫ ›", r -> {
+                handler.post(() -> MusicVideoChannel.openLive(this, "OmarchyTV"));
+                return false;
+            });
+        }
         // v2.22 #162 the Radio plugin: a mini player in the bar and a radio widget, without opening Radiomarchy
         String lRadio = "Radio (com.omarchytv.radio) · mini player";
         p.add(lRadio, cfg.pluginRadio ? on : off, r -> {

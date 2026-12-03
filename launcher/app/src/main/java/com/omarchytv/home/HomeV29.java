@@ -132,6 +132,7 @@ final class HomeV29 extends FrameLayout {
     private final LinearLayout[] remoteBody = new LinearLayout[3];
     /** "barWeather": icon + temperature in the bar, left of the status icons. */
     private final TextView barSpacex;
+    private final TextView barMvc;
     private final TextView barRadio;
     private final BoxView grokbotBox;
     private final TextView grokbotEyes, grokbotText;
@@ -241,6 +242,18 @@ final class HomeV29 extends FrameLayout {
         sxl.gravity = Gravity.CENTER_VERTICAL;
         sxl.rightMargin = px(16);
         right.addView(barSpacex, sxl);
+        barMvc = text("♫ Music Video", 18, true);
+        barMvc.setFocusable(true);
+        barMvc.setClickable(true);
+        barMvc.setGravity(Gravity.CENTER);
+        barMvc.setSingleLine(true);
+        barMvc.setPadding(px(12), 0, px(12), 0);
+        barMvc.setBackground(new Underline());
+        barMvc.setOnClickListener(v -> host.sys("music-video-channel"));
+        LinearLayout.LayoutParams mvl = new LinearLayout.LayoutParams(-2, px(44));
+        mvl.gravity = Gravity.CENTER_VERTICAL;
+        mvl.rightMargin = px(16);
+        right.addView(barMvc, mvl);
         barWx = hbox();
         barWxIcon = new ImageView(a);
         barWx.addView(barWxIcon, new LinearLayout.LayoutParams(px(24), px(24)));
@@ -779,6 +792,7 @@ final class HomeV29 extends FrameLayout {
             if (b != null) b.setColors(winBg, t.muted, acc, t.cyan);
         }
         if (barSpacex != null) barSpacex.setTextColor(acc2);
+        if (barMvc != null) barMvc.setTextColor(acc2);
         if (grokbotEyes != null) grokbotEyes.setTextColor(acc);
         if (remoteBox != null) for (BoxView b : remoteBox) if (b != null) b.setColors(winBg, t.muted, acc, t.cyan);
         if (gridName != null) gridName.setTextColor(acc);
@@ -826,6 +840,8 @@ final class HomeV29 extends FrameLayout {
         for (BoxView b : new BoxView[]{term, wxBox, pcBox, macBox, aiBoxRef, depBox, raceBox, appWin, tvWin, appsWin, pcWin, sysWin, grokbotBox}) b.setColors(winBg, t.muted, accent(), t.cyan);
         barSpacex.setTextColor(accent2());
         barSpacex.setVisibility(c.pluginSpacexTv ? VISIBLE : GONE);
+        barMvc.setTextColor(accent2());
+        barMvc.setVisibility(c.pluginMusicVideoChannel ? VISIBLE : GONE);
         grokbotEyes.setTextColor(accent());
         grokbotText.setTextColor(t.fgBright);
         boolean mirrored = c.grokbotBotName != null && !c.grokbotBotName.isEmpty();
@@ -1365,7 +1381,8 @@ final class HomeV29 extends FrameLayout {
         int max = radioBarMaxWidth(bar.getWidth(), clockW, rest, px(RADIO_BAR_GAP), px(RADIO_BAR_MIN));
         if (max == 0) {
             if (barRadio.hasFocus()) {
-                View next = barSpacex.getVisibility() == VISIBLE ? barSpacex : (!barIcons.isEmpty() ? barIcons.get(0) : null);
+                View next = barSpacex.getVisibility() == VISIBLE ? barSpacex
+                        : (barMvc.getVisibility() == VISIBLE ? barMvc : (!barIcons.isEmpty() ? barIcons.get(0) : null));
                 if (next != null) next.requestFocus();
             }
             if (barRadio.getVisibility() != GONE) barRadio.setVisibility(GONE);
@@ -2367,6 +2384,7 @@ final class HomeV29 extends FrameLayout {
                 for (TextView w : ws) order.add(w);
                 order.add(barRadio);
                 order.add(barSpacex);
+                order.add(barMvc);
                 order.addAll(barIcons);
                 // hidden workspaces (and SpaceX TV when off) are GONE: skip them, or focus gets stuck
                 int to = BarFocus.next(order, f, r, v -> v.getVisibility() == VISIBLE && v.isFocusable());

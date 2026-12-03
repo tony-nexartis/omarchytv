@@ -158,7 +158,7 @@ def bridge_view(owned: bool) -> dict:
 # id -> (tool, argv, long_running). The popup can only ask for these ids; nothing else is ever run from it.
 ACTIONS = {
     **{f"radio:{a}": ("link", ["radio", a], False) for a in ("now", "play", "pause", "next", "previous", "stop")},
-    **{f"open:{t}": ("link", ["open", t], False) for t in ("home", "radiomarchy", "cinemarchy", "arcade", "office")},
+    **{f"open:{t}": ("link", ["open", t], False) for t in ("home", "radiomarchy", "cinemarchy", "arcade", "office", "music-video-channel")},
     "page:close": ("link", ["page", "--close"], False),
     "push-ai": ("link", ["push-ai"], False),
     "push-widgets": ("link", ["push-widgets"], False),
@@ -391,7 +391,7 @@ def ensure_bridge_agent_token() -> str | None:
 # ------------------------------------------------------------------ the TV's own AI features (v2.22 App API)
 # Calls the paired PC may make (signed, docs/PROTOCOL.md §6) or, for LG / Samsung, the bridge with the agents' key.
 # call id -> (method, path builder, body builder, where): where = "both" | "android" (no such route on the bridge).
-OPEN_TARGETS = ("home", "radiomarchy", "cinemarchy", "arcade", "office", "skill", "live", "replay", "teletext", "guide")
+OPEN_TARGETS = ("home", "radiomarchy", "cinemarchy", "arcade", "office", "music-video-channel", "skill", "live", "replay", "teletext", "guide")
 TT_COLORS = ("white", "red", "green", "yellow", "blue", "magenta", "cyan")
 HA_DOMAINS = ("light", "scene", "script", "switch", "automation", "fan", "input_boolean")
 AMBILIGHT_MODES = ("off", "theme", "hybrid", "video", "cinema")

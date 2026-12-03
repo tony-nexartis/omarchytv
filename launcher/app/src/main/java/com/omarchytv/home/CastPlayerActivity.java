@@ -44,6 +44,9 @@ public final class CastPlayerActivity extends Activity implements CastRouter.Sur
     private ExoPlayer player;
     private String id, kind, lastState, mediaTitle, mediaUrl;
     private boolean live, replaced, done;
+    private long lastSessionBootstrapAt;
+    static final String EXTRA_SESSION_BOOTSTRAP = "omarchy.session.bootstrap";
+    static final String EXTRA_SESSION_ORIGIN = "omarchy.session.origin";
     private FrameLayout root;
     private SurfaceView video;
     private LinearLayout overlay;
@@ -442,6 +445,29 @@ public final class CastPlayerActivity extends Activity implements CastRouter.Sur
         if (listIdx >= 0 && listUrls() != null && listIdx < listUrls().length) url = listUrls()[listIdx];
         if (status < 0 && YoutubeLaunch.youtubeOrigin(url)) status = 403;   // e.g. a watch page parsed as media
         if (status >= 0) {
+            if ((status == 401 || status == 403)
+                    && "mvc".equals(getIntent().getStringExtra(EXTRA_SESSION_BOOTSTRAP))
+                    && android.os.SystemClock.elapsedRealtime() - lastSessionBootstrapAt >= 60_000L) {
+                lastSessionBootstrapAt = android.os.SystemClock.elapsedRealtime();
+                String origin = getIntent().getStringExtra(EXTRA_SESSION_ORIGIN);
+                new Thread(() -> {
+                    try {
+                        MusicVideoChannel.Session s = MusicVideoChannel.fetchSession(getApplicationContext(), origin);
+                        h.post(() -> {
+                            if (done || replaced || player == null || s.streamUrl.isEmpty()) return;
+                            mediaUrl = s.streamUrl;
+                            player.setMediaItem(mediaItem(Uri.parse(s.streamUrl), null));
+                            player.prepare();
+                            player.setPlayWhenReady(true);
+                        });
+                    } catch (Exception ignored) {
+                        h.post(() -> {
+                            if (!done && !replaced) fail(getString(R.string.cast_http_refused, status));
+                        });
+                    }
+                }, "mvc-rebootstrap").start();
+                return;
+            }
             String act = YoutubeLaunch.onHttpError(url, status);
             if ("app".equals(act)) {
                 android.widget.Toast.makeText(this, getString(R.string.cast_yt_expired_app, status), android.widget.Toast.LENGTH_LONG).show();
